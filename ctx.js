@@ -7,7 +7,7 @@ import { Tms } from './logic.js';
 export const S = Object.assign({ fuelPrice: 1.78, driverRate: 16, currency: 'EUR', region: 'Italy (sample)' },
   JSON.parse(localStorage.getItem('kl-settings') || '{}'));
 export const saveS = () => localStorage.setItem('kl-settings', JSON.stringify(S));
-export const db = new DB('kargolane-tms', seed, 1);
+export const db = new DB('kargolane-tms', seed, 2);
 export const ops = new Tms(db, S);
 export const err = e => toast(e.message || String(e), 'err');
 export const guard = fn => async (...a) => { try { const r = await fn(...a); db.emit(); return r; } catch (e) { err(e); return false; } };

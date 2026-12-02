@@ -125,7 +125,7 @@ export class Tms {
   // ---------- live tracking (SIMULATED telemetry — demonstration only) ----------
   position(v, now = Date.now()) {
     const t = this.db.col('trips').find(x => x.vehicle === v.id && x.status === 'in transit');
-    if (!t || !t.departAt) { const dp = this.depot(v.lastDepot || v.homeDepot); const c = this.city(dp.city); const j = (v.id % 97) / 97; return { lat: c.lat + (j - .5) * .06, lon: c.lon + ((v.id % 53) / 53 - .5) * .06, state: v.status === 'maintenance' ? 'maintenance' : 'parked', trip: null }; }
+    if (!t || !t.departAt) { const dp = this.depot(v.lastDepot || v.homeDepot); const c = this.city(dp.city); const j = (v.id % 97) / 97; return { lat: c.lat + (j - .5) * .3, lon: c.lon + ((v.id % 53) / 53 - .5) * .3, state: v.status === 'maintenance' ? 'maintenance' : 'parked', trip: null }; }
     const a = this.city(t.from), b2 = this.city(t.to);
     const dep = new Date(t.departAt).getTime(); const durMs = t.hours * 3600e3;
     let p = (now - dep) / durMs; p = Math.max(0, Math.min(1, p));

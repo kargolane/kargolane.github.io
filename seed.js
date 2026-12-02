@@ -82,7 +82,7 @@ export function seed() {
   let late = 0;
   for (let day = -120; day <= 0; day++) {
     const date = addDays(t0, day);
-    const nTrips = day === 0 ? 34 : int(9, 15);
+    const nTrips = day === 0 ? 150 : int(9, 15);
     for (let i = 0; i < nTrips; i++) {
       const from = pick(depCities); let to = pick(depCities); if (to === from) to = depCities[(depCities.indexOf(from) + 3) % depCities.length];
       const cat = pick(['van', 'van', 'rigid', 'rigid', 'artic', 'artic', 'artic']);
@@ -110,7 +110,7 @@ export function seed() {
       const t = {
         id: data.trips.length + 1, no: 'TR-' + String(++seq.tripno).padStart(6, '0'), vehicle: v.id, driver: d.id, orders: orderIds,
         from, to, date, departH: depH, km, hours, cost: costOf(cat, km, hours),
-        status: day === 0 ? (i < 22 ? 'in transit' : 'planned') : 'closed',
+        status: day === 0 ? (i < 110 ? 'in transit' : 'planned') : 'closed',
         departAt: null, arriveAt: null, events: [],
       };
       if (day < 0) {
