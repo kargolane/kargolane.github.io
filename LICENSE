@@ -1,0 +1,18 @@
+Kargolane TMS
+
+Copyright (c) 2026 Kargolane. All Rights Reserved.
+
+This source code is published for viewing and demonstration of the live
+application at https://kargolane.github.io/. No license is granted to copy,
+modify, redistribute, or reuse this code, in whole or in part, without prior
+written permission from the copyright holder.
+
+SAMPLE DATA NOTICE
+All companies, people, vehicles, orders, trips and events shipped as seed data
+are entirely fictional sample data created for demonstration. Map positions are
+simulated telemetry, not real GPS data.
+
+THIRD-PARTY COMPONENTS
+vendor/leaflet.js and vendor/leaflet.css: Leaflet, copyright (c) 2010-2023
+Volodymyr Agafonkin, BSD 2-Clause License (see vendor/leaflet-LICENSE.txt).
+Map tiles (c) OpenStreetMap contributors, ODbL.
