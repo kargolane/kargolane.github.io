@@ -59,12 +59,14 @@ export function dashboard(app) {
   );
 }
 
-// ---------- live tracking (simulated telemetry) ----------
-let mapInst = null, mapTimer = null;
+// ---------- live tracking (simulated telemetry + optional real GPS test vehicle) ----------
+let mapInst = null, mapTimer = null, feedTimer = null, gpsWatch = null, gpsLayer = null;
+function stopGps() { if (gpsWatch != null) { navigator.geolocation.clearWatch(gpsWatch); gpsWatch = null; } gpsLayer = null; }
 export function tracking(app) {
   app.title('Live tracking');
   const wrap = h('div', null, banner());
   const stats = h('div', { class: 'kpis' });
+  const feedUl = h('ul', { class: 'attn', style: 'max-height:200px;overflow:auto;margin-top:6px' });
   const filter = { cat: '', state: '' };
   const mapBox = h('div', { id: 'map' });
   const legend = h('div', { class: 'muted', style: 'margin-top:8px;font-size:.82rem' },
@@ -106,7 +108,8 @@ export function tracking(app) {
     mapInst = L.map(mapBox, { attributionControl: true }).setView([42.6, 12.5], 6);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 12, attribution: '&copy; OpenStreetMap contributors' }).addTo(mapInst);
     draw();
-    mapTimer = setInterval(() => { if (!location.hash.startsWith('#/tracking')) { clearInterval(mapTimer); return; } draw(); }, 20000);
+    mapTimer = setInterval(() => { if (!location.hash.startsWith('#/tracking')) { clearInterval(mapTimer); clearInterval(feedTimer); stopGps(); return; } draw(); }, 20000);
+    feedTimer = setInterval(feedTick, 5000); feedTick();
   }, 30);
 
   wrap.append(
@@ -114,6 +117,60 @@ export function tracking(app) {
       h('div', { class: 'acts' },
         sel('cat', 'All categories', Object.keys(CATS).filter(k => k !== 'trailer').map(k => [k, catL(k)])),
         sel('state', 'All states', [['moving', 'Moving'], ['parked', 'Parked'], ['maintenance', 'In maintenance']]))),
-    stats, mapBox, legend);
+    stats, mapBox, legend,
+    h('div', { class: 'g2', style: 'margin-top:14px' }, gpsCard(), feedCard()));
+
+  // ---- optional real GPS: this device becomes one clearly marked TEST VEHICLE ----
+  function gpsCard() {
+    const readout = h('div', { class: 'muted', style: 'font-size:.85rem;margin-top:10px' }, 'Off. Your position never leaves this browser.');
+    const btn = h('button', { class: 'btn primary', onclick: toggle }, 'Enable my real GPS as test vehicle');
+    function toggle() {
+      if (gpsWatch != null) {
+        stopGps(); btn.textContent = 'Enable my real GPS as test vehicle';
+        readout.textContent = 'Off. Your position never leaves this browser.';
+        draw(); return;
+      }
+      if (!('geolocation' in navigator)) { readout.textContent = 'This browser does not support geolocation.'; return; }
+      btn.textContent = 'Locating…';
+      let firstFix = true;
+      gpsWatch = navigator.geolocation.watchPosition(p => {
+        const { latitude: lat, longitude: lon, accuracy, speed } = p.coords;
+        btn.textContent = 'Disable real GPS test vehicle';
+        readout.innerHTML = '';
+        readout.append(h('b', null, 'TEST VEHICLE (your real position)'), ' · lat ' + lat.toFixed(5) + ', lon ' + lon.toFixed(5) + ' · ±' + Math.round(accuracy || 0) + ' m' + (speed != null && !isNaN(speed) ? ' · ' + Math.round(speed * 3.6) + ' km/h' : '') + ' · updated ' + new Date().toLocaleTimeString());
+        if (mapInst) {
+          if (gpsLayer) mapInst.removeLayer(gpsLayer);
+          gpsLayer = L.layerGroup([
+            L.circle([lat, lon], { radius: accuracy || 60, color: '#2563eb', weight: 1.5, opacity: .45, fillOpacity: .08 }),
+            L.circleMarker([lat, lon], { radius: 9, color: '#1d4ed8', weight: 3, fillColor: '#3b82f6', fillOpacity: 1 })
+              .bindPopup('<b>TEST VEHICLE — real GPS</b><br>This is the actual position of the device running this browser (not simulated).<br>Accuracy ±' + Math.round(accuracy || 0) + ' m · updated ' + new Date().toLocaleTimeString()),
+          ]).addTo(mapInst);
+          if (firstFix) { mapInst.setView([lat, lon], 9); firstFix = false; }
+        }
+      }, e => {
+        stopGps(); btn.textContent = 'Enable my real GPS as test vehicle';
+        readout.textContent = 'GPS unavailable: ' + e.message + ' Allow location access for this site and try again.';
+      }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 25000 });
+    }
+    return card('Real GPS test vehicle (optional)',
+      h('p', { class: 'muted' }, 'Makes this device one clearly marked TEST VEHICLE on the map, using the browser\'s real geolocation. The rest of the fleet stays simulated and labelled. Nothing is uploaded or stored: the position is only read locally in this browser.'),
+      btn, readout);
+  }
+
+  // ---- simulated live telematics feed ----
+  function feedTick() {
+    if (!location.hash.startsWith('#/tracking')) return;
+    const moving = ops.fleetPositions().filter(r => r.pos.state === 'moving').slice(0, 4);
+    if (!moving.length) return;
+    const evts = ['position ping', 'position ping', 'speed update', 'position ping', 'geofence: depot exit', 'position ping', 'idle flag cleared'];
+    const t = new Date().toLocaleTimeString();
+    moving.forEach((m, i) => feedUl.prepend(h('li', null, h('b', null, t), ' · ' + m.v.reg + ' · ' + evts[(m.v.id + i) % evts.length] + ' · ' + m.pos.lat.toFixed(3) + ', ' + m.pos.lon.toFixed(3) + ' · ~' + m.pos.speed + ' km/h · trip ' + m.pos.trip.no + ' (' + m.pos.progress + '%)')));
+    while (feedUl.children.length > 28) feedUl.lastChild.remove();
+  }
+  function feedCard() {
+    return card('Live telematics feed (simulated)',
+      h('p', { class: 'muted' }, 'A live-style stream of device pings from the fleet, refreshed every 5 seconds. This feed is simulated demonstration data, not real GPS devices.'),
+      feedUl);
+  }
   return wrap;
 }
