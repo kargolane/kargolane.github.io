@@ -38,3 +38,6 @@
 @media print{body.printing>*:not(#print-area){display:none!important}body.printing #print-area{display:block}body.printing{background:#fff}.doc{border:0;max-width:none}}
 @media(max-width:900px){.side{position:fixed;left:0;top:0;z-index:60;transform:translateX(-100%);transition:.2s}body.menu .side{transform:none;box-shadow:0 0 0 100vmax rgba(0,0,0,.45)}.burger{display:block}.top{padding:10px 12px}.main{padding:14px 12px 60px}.form .grid{grid-template-columns:repeat(2,1fr)}.fld,.fld.span3,.fld.span4{grid-column:span 2}.fld.span1{grid-column:span 1}.g2{grid-template-columns:1fr}.dl{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* Kargolane: sidebar links are 34px tall. Append to the end of the main stylesheet. */
+.nlink { min-height: 44px; }
+@media (max-width: 640px) { .nlink { min-height: 48px; } }
